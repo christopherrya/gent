@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
+import { SparklesCore } from './components/ui/sparkles';
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -355,15 +356,20 @@ function App() {
           ) : (
             <div className="empty-state">
               <div className="greeting">
-                <h1 className="greeting-title">Hi</h1>
-                <p className="greeting-subtitle">How can I help?</p>
-              </div>
-              <div className="background-icons">
-                <div className="bg-icon">📁</div>
-                <div className="bg-icon">📄</div>
-                <div className="bg-icon">📄</div>
-                <div className="bg-icon">📄</div>
-                <div className="bg-icon">📄</div>
+                <h1 className="greeting-title">Gent</h1>
+                <div className="sparkles-wrapper">
+                  <SparklesCore
+                    id="tsparticles-gent"
+                    background="transparent"
+                    minSize={0.4}
+                    maxSize={1}
+                    particleDensity={1200}
+                    className="w-full h-full"
+                    particleColor="#FFFFFF"
+                    speed={4}
+                  />
+                  <div className="sparkles-gradient-mask"></div>
+                </div>
               </div>
             </div>
           )}
