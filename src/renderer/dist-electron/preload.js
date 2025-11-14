@@ -1,7 +1,7 @@
 "use strict";
 const electron = require("electron");
 electron.contextBridge.exposeInMainWorld("gentAPI", {
-  chat: (messages) => electron.ipcRenderer.invoke("deskgent:chat", messages),
+  chat: (messages, modelId) => electron.ipcRenderer.invoke("deskgent:chat", messages, modelId),
   threads: {
     list: () => electron.ipcRenderer.invoke("deskgent:threads:list"),
     get: (threadId) => electron.ipcRenderer.invoke("deskgent:threads:get", threadId),
@@ -19,5 +19,11 @@ electron.contextBridge.exposeInMainWorld("gentAPI", {
   system: {
     getDateTime: () => electron.ipcRenderer.invoke("deskgent:system:datetime"),
     getInfo: () => electron.ipcRenderer.invoke("deskgent:system:info")
+  },
+  models: {
+    list: () => electron.ipcRenderer.invoke("deskgent:models:list"),
+    setCurrent: (modelId) => electron.ipcRenderer.invoke("deskgent:models:set-current", modelId),
+    getCurrent: () => electron.ipcRenderer.invoke("deskgent:models:get-current"),
+    checkProviders: () => electron.ipcRenderer.invoke("deskgent:models:check-providers")
   }
 });
