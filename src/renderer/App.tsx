@@ -32,6 +32,20 @@ declare global {
         setModel: (model: string) => Promise<{ success: boolean }>;
         getModel: () => Promise<string>;
       };
+      system: {
+        getDateTime: () => Promise<{
+          date: string;
+          time: string;
+          timezone: string;
+          timestamp: number;
+          dayOfWeek: string;
+        }>;
+        getInfo: () => Promise<{
+          platform: 'darwin' | 'win32' | 'linux';
+          arch: string;
+          version: string;
+        }>;
+      };
     };
   }
 }

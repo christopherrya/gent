@@ -26,4 +26,9 @@ contextBridge.exposeInMainWorld('deskgentAPI', {
     setModel: (model: string) => ipcRenderer.invoke('deskgent:ollama:set-model', model),
     getModel: () => ipcRenderer.invoke('deskgent:ollama:get-model'),
   },
+  
+  system: {
+    getDateTime: () => ipcRenderer.invoke('deskgent:system:datetime'),
+    getInfo: () => ipcRenderer.invoke('deskgent:system:info'),
+  },
 });

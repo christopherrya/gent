@@ -2,10 +2,12 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import * as path from 'path';
 import { Storage, ChatMessage } from './storage';
 import { OllamaService } from './ollama-service';
+import { SystemInfoService } from './system-info';
 
 let mainWindow: BrowserWindow | null = null;
 const storage = new Storage();
 const ollamaService = new OllamaService();
+const systemInfo = new SystemInfoService();
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -107,4 +109,14 @@ ipcMain.handle('deskgent:ollama:set-model', async (_event, model: string) => {
 
 ipcMain.handle('deskgent:ollama:get-model', async () => {
   return ollamaService.getDefaultModel();
+});
+
+// Secure system information access
+// Following hyperlink.ai security model: minimal, read-only, sanitized
+ipcMain.handle('deskgent:system:datetime', async () => {
+  return systemInfo.getDateTime();
+});
+
+ipcMain.handle('deskgent:system:info', async () => {
+  return systemInfo.getSystemInfo();
 });
