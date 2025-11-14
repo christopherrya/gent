@@ -17,7 +17,7 @@ interface Thread {
 declare global {
   interface Window {
     gentAPI: {
-      chat: (messages: ChatMessage[]) => Promise<{ content: string }>;
+      chat: (messages: ChatMessage[], modelId?: string) => Promise<{ content: string }>;
       threads: {
         list: () => Promise<Thread[]>;
         get: (threadId: string) => Promise<Thread | null>;
@@ -46,8 +46,38 @@ declare global {
           version: string;
         }>;
       };
+      models: {
+        list: () => Promise<Array<{
+          id: string;
+          name: string;
+          provider: 'ollama' | 'mlx';
+          available: boolean;
+          downloads?: number;
+          likes?: number;
+        }>>;
+        setCurrent: (modelId: string) => Promise<{ success: boolean; error?: string }>;
+        getCurrent: () => Promise<{
+          id: string;
+          name: string;
+          provider: 'ollama' | 'mlx';
+          available: boolean;
+        } | null>;
+        checkProviders: () => Promise<{
+          ollama: { available: boolean; error?: string };
+          mlx: { available: boolean; error?: string };
+        }>;
+      };
     };
   }
+}
+
+interface UnifiedModel {
+  id: string;
+  name: string;
+  provider: 'ollama' | 'mlx';
+  available: boolean;
+  downloads?: number;
+  likes?: number;
 }
 
 function App() {
@@ -56,15 +86,19 @@ function App() {
   const [currentThread, setCurrentThread] = useState<Thread | null>(null);
   const [inputMessage, setInputMessage] = useState('');
   const [isThinking, setIsThinking] = useState(false);
-  const [ollamaConnected, setOllamaConnected] = useState<boolean | null>(null);
-  const [availableModels, setAvailableModels] = useState<string[]>([]);
-  const [currentModel, setCurrentModel] = useState<string>('llama3.2');
+  const [providersStatus, setProvidersStatus] = useState<{
+    ollama: { available: boolean; error?: string };
+    mlx: { available: boolean; error?: string };
+  } | null>(null);
+  const [availableModels, setAvailableModels] = useState<UnifiedModel[]>([]);
+  const [currentModel, setCurrentModel] = useState<UnifiedModel | null>(null);
   const [chatSearch, setChatSearch] = useState('');
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    checkOllama();
+    checkProviders();
+    loadModels();
     loadThreads();
   }, []);
 
@@ -92,14 +126,24 @@ function App() {
     }
   }, [showModelDropdown]);
 
-  const checkOllama = async () => {
-      const result = await window.gentAPI.ollama.check();
-    setOllamaConnected(result.connected);
-    if (result.connected) {
-      const models = await window.gentAPI.ollama.listModels();
-      setAvailableModels(models);
-      const defaultModel = await window.gentAPI.ollama.getModel();
-      setCurrentModel(defaultModel);
+  const checkProviders = async () => {
+    const status = await window.gentAPI.models.checkProviders();
+    setProvidersStatus(status);
+  };
+
+  const loadModels = async () => {
+    const models = await window.gentAPI.models.list();
+    setAvailableModels(models);
+    
+    // Get current model or set default
+    const current = await window.gentAPI.models.getCurrent();
+    if (current) {
+      setCurrentModel(current);
+    } else if (models.length > 0) {
+      // Set first available model as default
+      const firstAvailable = models.find(m => m.available) || models[0];
+      await window.gentAPI.models.setCurrent(firstAvailable.id);
+      setCurrentModel(firstAvailable);
     }
   };
 
@@ -122,10 +166,16 @@ function App() {
     setCurrentThreadId(newThread.id);
   };
 
+  const formatNumber = (num: number): string => {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+    return num.toString();
+  };
+
   const sendMessage = async () => {
-    if (!inputMessage.trim() || isThinking) return;
-    if (ollamaConnected === false) {
-      alert('Ollama is not running. Please start Ollama and ensure a model is available.');
+    if (!inputMessage.trim() || !currentThreadId || isThinking) return;
+    if (!currentModel || !currentModel.available) {
+      alert('No model selected or model provider not available. Please select an available model.');
       return;
     }
 
@@ -154,8 +204,9 @@ function App() {
         .filter(m => m.role !== 'system')
         .map(m => ({ role: m.role, content: m.content }));
 
-      // Call LLM via deskgent:chat
-      const result = await window.gentAPI.chat(messagesForLLM);
+      // Call LLM via deskgent:chat with current model
+      const modelId = currentModel?.id;
+      const result = await window.gentAPI.chat(messagesForLLM, modelId);
       
       // Add assistant response to thread
       await window.gentAPI.threads.addMessage(threadId, 'assistant', result.content);
@@ -190,8 +241,9 @@ function App() {
     textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
   };
 
-  // Setup screen if Ollama not connected
-  if (ollamaConnected === false) {
+  // Setup screen if no providers available
+  const hasAnyProvider = providersStatus && (providersStatus.ollama.available || providersStatus.mlx.available);
+  if (providersStatus && !hasAnyProvider) {
     return (
       <div className="app-root">
         <div className="setup-screen">
@@ -206,18 +258,39 @@ function App() {
           </header>
           <main className="setup-content">
             <div className="setup-card">
-              <h2>Ollama Setup Required</h2>
+              <h2>Model Provider Setup Required</h2>
               <p>
-                Gent uses Ollama for local LLM inference. Please ensure Ollama is installed and running.
+                Gent requires either Ollama or MLX for local LLM inference. Please set up at least one provider.
               </p>
-              <ol className="setup-steps">
-                <li>Install Ollama from <a href="https://ollama.ai" target="_blank" rel="noopener noreferrer">ollama.ai</a></li>
-                <li>Start Ollama on your system</li>
-                <li>Run <code>ollama pull llama3.2</code> in your terminal</li>
-                <li>Click "Test Connection" below</li>
-              </ol>
-              <button onClick={checkOllama} className="test-button">
-                Test Model Connection
+              
+              <div className="provider-setup">
+                <div className="provider-option">
+                  <h3>Ollama</h3>
+                  <p>Status: {providersStatus?.ollama.available ? '✅ Available' : '❌ Not Available'}</p>
+                  {!providersStatus?.ollama.available && (
+                    <ol className="setup-steps">
+                      <li>Install Ollama from <a href="https://ollama.ai" target="_blank" rel="noopener noreferrer">ollama.ai</a></li>
+                      <li>Start Ollama on your system</li>
+                      <li>Run <code>ollama pull llama3.2</code> in your terminal</li>
+                    </ol>
+                  )}
+                </div>
+                
+                <div className="provider-option">
+                  <h3>MLX</h3>
+                  <p>Status: {providersStatus?.mlx.available ? '✅ Available' : '❌ Not Available'}</p>
+                  {!providersStatus?.mlx.available && (
+                    <ol className="setup-steps">
+                      <li>Install Python 3.8+</li>
+                      <li>Run <code>pip install mlx mlx-lm</code></li>
+                      <li>Models will download automatically on first use</li>
+                    </ol>
+                  )}
+                </div>
+              </div>
+              
+              <button onClick={async () => { await checkProviders(); await loadModels(); }} className="test-button">
+                Check Providers
               </button>
             </div>
           </main>
@@ -236,22 +309,50 @@ function App() {
         <div className="top-bar-left"></div>
         <div className="top-bar-center">
           <div className="model-selector-top" onClick={() => setShowModelDropdown(!showModelDropdown)}>
-            <span>{currentModel || 'Default Model'}</span>
+            <span>{currentModel ? `${currentModel.name} (${currentModel.provider})` : 'Select Model'}</span>
             <span className="dropdown-arrow">▼</span>
             {showModelDropdown && availableModels.length > 0 && (
               <div className="model-dropdown">
-                {availableModels.map((model: string) => (
+                <div className="model-dropdown-header">Ollama Models</div>
+                {availableModels.filter(m => m.provider === 'ollama').map((model) => (
                   <div
-                    key={model}
-                    className={`model-option ${model === currentModel ? 'active' : ''}`}
+                    key={model.id}
+                    className={`model-option ${model.id === currentModel?.id ? 'active' : ''} ${!model.available ? 'unavailable' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.gentAPI.ollama.setModel(model);
-                      setCurrentModel(model);
-                      setShowModelDropdown(false);
+                      if (model.available) {
+                        window.gentAPI.models.setCurrent(model.id);
+                        setCurrentModel(model);
+                        setShowModelDropdown(false);
+                      }
                     }}
                   >
-                    {model}
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-badge ollama">Ollama</span>
+                  </div>
+                ))}
+                <div className="model-dropdown-header">MLX Models</div>
+                {availableModels.filter(m => m.provider === 'mlx').map((model) => (
+                  <div
+                    key={model.id}
+                    className={`model-option ${model.id === currentModel?.id ? 'active' : ''} ${!model.available ? 'unavailable' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (model.available) {
+                        window.gentAPI.models.setCurrent(model.id);
+                        setCurrentModel(model);
+                        setShowModelDropdown(false);
+                      }
+                    }}
+                  >
+                    <div className="model-info">
+                      <span className="model-name">{model.name}</span>
+                      <div className="model-meta">
+                        {model.downloads && <span className="model-stat">⬇ {formatNumber(model.downloads)}</span>}
+                        {model.likes && <span className="model-stat">❤ {model.likes}</span>}
+                      </div>
+                    </div>
+                    <span className="model-badge mlx">MLX</span>
                   </div>
                 ))}
               </div>

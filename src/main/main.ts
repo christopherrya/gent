@@ -3,11 +3,13 @@ import * as path from 'path';
 import { Storage, ChatMessage } from './storage';
 import { OllamaService } from './ollama-service';
 import { SystemInfoService } from './system-info';
+import { ModelProvider } from './model-provider';
 
 let mainWindow: BrowserWindow | null = null;
 const storage = new Storage();
 const ollamaService = new OllamaService();
 const systemInfo = new SystemInfoService();
+const modelProvider = new ModelProvider();
 
 function createWindow(): void {
   const iconPath = path.join(__dirname, '../renderer/logo.svg');
@@ -59,14 +61,18 @@ app.on('window-all-closed', () => {
 // IPC Handlers per PRD specification
 
 // Main chat handler: "deskgent:chat"
-ipcMain.handle('deskgent:chat', async (_event, messages: ChatMessage[]) => {
+ipcMain.handle('deskgent:chat', async (_event, messages: ChatMessage[], modelId?: string) => {
   try {
-    const response = await ollamaService.chat(messages);
+    // Use unified model provider
+    const model = modelProvider.getCurrentModel();
+    const targetModelId = modelId || (model ? model.id : 'ollama:llama3.2');
+    
+    const response = await modelProvider.chat(messages, targetModelId);
     return { content: response };
   } catch (error) {
     console.error('Error in deskgent:chat:', error);
     return {
-      content: 'I encountered difficulty reaching the local model. Kindly confirm that Ollama is running.',
+      content: 'I encountered difficulty reaching the local model. Kindly confirm that the model provider is available.',
     };
   }
 });
@@ -112,6 +118,29 @@ ipcMain.handle('deskgent:ollama:set-model', async (_event, model: string) => {
 
 ipcMain.handle('deskgent:ollama:get-model', async () => {
   return ollamaService.getDefaultModel();
+});
+
+// Unified model provider handlers
+ipcMain.handle('deskgent:models:list', async () => {
+  return modelProvider.listAllModels();
+});
+
+ipcMain.handle('deskgent:models:set-current', async (_event, modelId: string) => {
+  const models = await modelProvider.listAllModels();
+  const model = models.find((m) => m.id === modelId);
+  if (model) {
+    modelProvider.setCurrentModel(model);
+    return { success: true };
+  }
+  return { success: false, error: 'Model not found' };
+});
+
+ipcMain.handle('deskgent:models:get-current', async () => {
+  return modelProvider.getCurrentModel();
+});
+
+ipcMain.handle('deskgent:models:check-providers', async () => {
+  return modelProvider.checkProviders();
 });
 
 // Secure system information access

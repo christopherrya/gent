@@ -6,8 +6,8 @@ export interface ChatMessage {
 }
 
 contextBridge.exposeInMainWorld('gentAPI', {
-  chat: (messages: ChatMessage[]) => 
-    ipcRenderer.invoke('deskgent:chat', messages),
+  chat: (messages: ChatMessage[], modelId?: string) => 
+    ipcRenderer.invoke('deskgent:chat', messages, modelId),
   
   threads: {
     list: () => ipcRenderer.invoke('deskgent:threads:list'),
@@ -30,5 +30,12 @@ contextBridge.exposeInMainWorld('gentAPI', {
   system: {
     getDateTime: () => ipcRenderer.invoke('deskgent:system:datetime'),
     getInfo: () => ipcRenderer.invoke('deskgent:system:info'),
+  },
+  
+  models: {
+    list: () => ipcRenderer.invoke('deskgent:models:list'),
+    setCurrent: (modelId: string) => ipcRenderer.invoke('deskgent:models:set-current', modelId),
+    getCurrent: () => ipcRenderer.invoke('deskgent:models:get-current'),
+    checkProviders: () => ipcRenderer.invoke('deskgent:models:check-providers'),
   },
 });
