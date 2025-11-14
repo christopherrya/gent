@@ -1,18 +1,29 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-contextBridge.exposeInMainWorld('electronAPI', {
-  chat: {
-    sendMessage: (threadId: string, message: string, modelId: string) =>
-      ipcRenderer.invoke('chat:send-message', threadId, message, modelId),
-    getThreads: () => ipcRenderer.invoke('chat:get-threads'),
-    createThread: (name?: string) => ipcRenderer.invoke('chat:create-thread', name),
-    getThread: (threadId: string) => ipcRenderer.invoke('chat:get-thread', threadId),
-    deleteThread: (threadId: string) => ipcRenderer.invoke('chat:delete-thread', threadId),
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+contextBridge.exposeInMainWorld('deskgentAPI', {
+  chat: (messages: ChatMessage[]) => 
+    ipcRenderer.invoke('deskgent:chat', messages),
+  
+  threads: {
+    list: () => ipcRenderer.invoke('deskgent:threads:list'),
+    get: (threadId: string) => ipcRenderer.invoke('deskgent:threads:get', threadId),
+    create: (title?: string) => ipcRenderer.invoke('deskgent:threads:create', title),
+    update: (threadId: string, updates: { title?: string }) => 
+      ipcRenderer.invoke('deskgent:threads:update', threadId, updates),
+    delete: (threadId: string) => ipcRenderer.invoke('deskgent:threads:delete', threadId),
+    addMessage: (threadId: string, role: 'user' | 'assistant' | 'system', content: string) =>
+      ipcRenderer.invoke('deskgent:threads:add-message', threadId, role, content),
   },
-  models: {
-    list: () => ipcRenderer.invoke('models:list'),
-    getCurrent: () => ipcRenderer.invoke('models:get-current'),
-    setCurrent: (modelId: string) => ipcRenderer.invoke('models:set-current', modelId),
+  
+  ollama: {
+    check: () => ipcRenderer.invoke('deskgent:ollama:check'),
+    listModels: () => ipcRenderer.invoke('deskgent:ollama:models'),
+    setModel: (model: string) => ipcRenderer.invoke('deskgent:ollama:set-model', model),
+    getModel: () => ipcRenderer.invoke('deskgent:ollama:get-model'),
   },
 });
-

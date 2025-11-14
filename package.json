@@ -1,7 +1,7 @@
 {
-  "name": "gent",
+  "name": "deskgent",
   "version": "0.1.0",
-  "description": "Desktop AI assistant powered by local LLM",
+  "description": "The Gentleman's Agent for Desktop - A self-hosted desktop AI assistant",
   "main": "dist/main.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:main\" \"npm run dev:renderer\"",
@@ -31,6 +31,7 @@
     "vite-plugin-electron": "^0.28.0"
   },
   "dependencies": {
+    "node-fetch": "^2.7.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   }

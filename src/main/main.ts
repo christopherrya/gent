@@ -1,16 +1,17 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import * as path from 'path';
-import { ModelProvider } from './model-provider';
-import { ChatManager } from './chat-manager';
+import { Storage, ChatMessage } from './storage';
+import { OllamaService } from './ollama-service';
 
 let mainWindow: BrowserWindow | null = null;
-const modelProvider = new ModelProvider();
-const chatManager = new ChatManager();
+const storage = new Storage();
+const ollamaService = new OllamaService();
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1100,
+    height: 720,
+    title: 'Deskgent',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -26,6 +27,10 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
 }
 
 app.whenReady().then(() => {
@@ -46,44 +51,60 @@ app.on('window-all-closed', () => {
   }
 });
 
-// IPC Handlers
-ipcMain.handle('chat:send-message', async (_event, threadId: string, message: string, modelId: string) => {
+// IPC Handlers per PRD specification
+
+// Main chat handler: "deskgent:chat"
+ipcMain.handle('deskgent:chat', async (_event, messages: ChatMessage[]) => {
   try {
-    const response = await modelProvider.generateResponse(modelId, message, chatManager.getThreadHistory(threadId));
-    chatManager.addMessage(threadId, 'user', message);
-    chatManager.addMessage(threadId, 'assistant', response);
-    return { success: true, response };
+    const response = await ollamaService.chat(messages);
+    return { content: response };
   } catch (error) {
-    console.error('Error sending message:', error);
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+    console.error('Error in deskgent:chat:', error);
+    return {
+      content: 'I encountered difficulty reaching the local model. Kindly confirm that Ollama is running.',
+    };
   }
 });
 
-ipcMain.handle('chat:get-threads', async () => {
-  return chatManager.getAllThreads();
+// Thread management
+ipcMain.handle('deskgent:threads:list', async () => {
+  return storage.getAllThreads();
 });
 
-ipcMain.handle('chat:create-thread', async (_event, name?: string) => {
-  return chatManager.createThread(name);
+ipcMain.handle('deskgent:threads:get', async (_event, threadId: string) => {
+  return storage.getThread(threadId);
 });
 
-ipcMain.handle('chat:get-thread', async (_event, threadId: string) => {
-  return chatManager.getThread(threadId);
+ipcMain.handle('deskgent:threads:create', async (_event, title?: string) => {
+  return storage.createThread(title);
 });
 
-ipcMain.handle('chat:delete-thread', async (_event, threadId: string) => {
-  return chatManager.deleteThread(threadId);
+ipcMain.handle('deskgent:threads:update', async (_event, threadId: string, updates: { title?: string }) => {
+  return storage.updateThread(threadId, updates);
 });
 
-ipcMain.handle('models:list', async () => {
-  return modelProvider.listAvailableModels();
+ipcMain.handle('deskgent:threads:delete', async (_event, threadId: string) => {
+  return storage.deleteThread(threadId);
 });
 
-ipcMain.handle('models:get-current', async () => {
-  return modelProvider.getCurrentModel();
+ipcMain.handle('deskgent:threads:add-message', async (_event, threadId: string, role: 'user' | 'assistant' | 'system', content: string) => {
+  return storage.addMessage(threadId, role, content);
 });
 
-ipcMain.handle('models:set-current', async (_event, modelId: string) => {
-  return modelProvider.setCurrentModel(modelId);
+// Ollama connection check and model management
+ipcMain.handle('deskgent:ollama:check', async () => {
+  return ollamaService.checkConnection();
 });
 
+ipcMain.handle('deskgent:ollama:models', async () => {
+  return ollamaService.listModels();
+});
+
+ipcMain.handle('deskgent:ollama:set-model', async (_event, model: string) => {
+  ollamaService.setDefaultModel(model);
+  return { success: true };
+});
+
+ipcMain.handle('deskgent:ollama:get-model', async () => {
+  return ollamaService.getDefaultModel();
+});

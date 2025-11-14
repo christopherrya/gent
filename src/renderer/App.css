@@ -6,19 +6,45 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #1a1a1a;
+  background: #1e1e1e; /* Dark gray, not pure black */
   color: #e0e0e0;
   height: 100vh;
   overflow: hidden;
 }
 
-.app {
+.app-root {
   display: flex;
+  flex-direction: column;
   height: 100vh;
 }
 
+.top-bar {
+  padding: 20px 24px;
+  border-bottom: 1px solid #333;
+  background: #252525;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: #888;
+  font-style: italic;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
 .sidebar {
-  width: 280px;
+  width: 260px;
   background: #252525;
   border-right: 1px solid #333;
   display: flex;
@@ -26,30 +52,25 @@ body {
 }
 
 .sidebar-header {
-  padding: 20px;
+  padding: 16px;
   border-bottom: 1px solid #333;
-}
-
-.sidebar-header h1 {
-  font-size: 24px;
-  margin-bottom: 12px;
-  color: #fff;
 }
 
 .new-thread-btn {
   width: 100%;
   padding: 10px;
-  background: #4a9eff;
-  color: white;
-  border: none;
-  border-radius: 6px;
+  background: #3a3a3a;
+  color: #e0e0e0;
+  border: 1px solid #444;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
+  transition: background 0.2s;
 }
 
 .new-thread-btn:hover {
-  background: #3a8eef;
+  background: #444;
 }
 
 .threads-list {
@@ -61,7 +82,7 @@ body {
 .thread-item {
   padding: 12px;
   margin-bottom: 4px;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -74,14 +95,15 @@ body {
   background: #333;
 }
 
-.thread-name {
+.thread-title {
   font-weight: 500;
   margin-bottom: 4px;
   color: #e0e0e0;
+  font-size: 14px;
 }
 
 .thread-meta {
-  font-size: 12px;
+  font-size: 11px;
   color: #888;
 }
 
@@ -91,7 +113,7 @@ body {
 }
 
 .model-selector-label {
-  font-size: 12px;
+  font-size: 11px;
   color: #888;
   margin-bottom: 8px;
   text-transform: uppercase;
@@ -104,116 +126,113 @@ body {
   background: #2a2a2a;
   color: #e0e0e0;
   border: 1px solid #333;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 4px;
+  font-size: 13px;
 }
 
-.main-content {
+.chat-pane {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #1a1a1a;
+  background: #1e1e1e;
 }
 
-.chat-header {
-  padding: 20px;
-  border-bottom: 1px solid #333;
-}
-
-.chat-header h2 {
-  font-size: 18px;
-  color: #fff;
-}
-
-.messages-container {
+.messages {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
-.message {
+.message-row {
   display: flex;
-  flex-direction: column;
-  max-width: 80%;
+  width: 100%;
+}
+
+.message-row.user {
+  justify-content: flex-end;
+}
+
+.message-row.assistant {
+  justify-content: flex-start;
+}
+
+.bubble {
+  max-width: 70%;
   padding: 12px 16px;
   border-radius: 8px;
-}
-
-.message.user {
-  align-self: flex-end;
-  background: #4a9eff;
-  color: white;
-}
-
-.message.assistant {
-  align-self: flex-start;
-  background: #2a2a2a;
-  color: #e0e0e0;
-}
-
-.message.system {
-  align-self: center;
-  background: #333;
-  color: #888;
-  font-size: 12px;
-  max-width: 60%;
-}
-
-.message-role {
-  font-size: 11px;
-  text-transform: uppercase;
-  opacity: 0.7;
-  margin-bottom: 4px;
-  letter-spacing: 0.5px;
-}
-
-.message-content {
-  line-height: 1.5;
+  line-height: 1.6;
   white-space: pre-wrap;
   word-wrap: break-word;
 }
 
-.input-container {
-  padding: 20px;
+.message-row.user .bubble {
+  background: #3a3a3a;
+  color: #e0e0e0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 14px;
+}
+
+.message-row.assistant .bubble {
+  background: #2a2a2a;
+  color: #e0e0e0;
+  font-family: 'Georgia', 'Times New Roman', serif; /* Serif for assistant - old-timey feel */
+  font-size: 15px;
+  border: 1px solid #333;
+}
+
+.message-row.assistant .bubble.muted {
+  color: #888;
+  font-style: italic;
+}
+
+.input-bar {
+  padding: 20px 24px;
   border-top: 1px solid #333;
   display: flex;
   gap: 12px;
   align-items: flex-end;
+  background: #252525;
 }
 
-.message-input {
+.input-bar textarea {
   flex: 1;
   padding: 12px;
   background: #2a2a2a;
   color: #e0e0e0;
   border: 1px solid #333;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 14px;
   font-family: inherit;
   resize: none;
+  line-height: 1.5;
 }
 
-.message-input:focus {
+.input-bar textarea:focus {
   outline: none;
-  border-color: #4a9eff;
+  border-color: #555;
+}
+
+.input-bar textarea::placeholder {
+  color: #666;
 }
 
 .send-button {
-  padding: 12px 24px;
-  background: #4a9eff;
-  color: white;
-  border: none;
-  border-radius: 8px;
+  padding: 12px 20px;
+  background: #3a3a3a;
+  color: #e0e0e0;
+  border: 1px solid #444;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
+  transition: background 0.2s;
 }
 
 .send-button:hover:not(:disabled) {
-  background: #3a8eef;
+  background: #444;
 }
 
 .send-button:disabled {
@@ -233,5 +252,85 @@ body {
 .empty-state h2 {
   margin-bottom: 8px;
   color: #e0e0e0;
+  font-size: 18px;
 }
 
+/* Setup screen */
+.setup-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.setup-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.setup-card {
+  max-width: 600px;
+  background: #252525;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 32px;
+}
+
+.setup-card h2 {
+  font-size: 20px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.setup-card p {
+  color: #ccc;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+.setup-steps {
+  color: #ccc;
+  margin-left: 20px;
+  margin-bottom: 24px;
+  line-height: 1.8;
+}
+
+.setup-steps li {
+  margin-bottom: 8px;
+}
+
+.setup-steps code {
+  background: #1e1e1e;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 13px;
+  color: #4a9eff;
+}
+
+.setup-steps a {
+  color: #4a9eff;
+  text-decoration: none;
+}
+
+.setup-steps a:hover {
+  text-decoration: underline;
+}
+
+.test-button {
+  padding: 12px 24px;
+  background: #3a3a3a;
+  color: #e0e0e0;
+  border: 1px solid #444;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.test-button:hover {
+  background: #444;
+}
