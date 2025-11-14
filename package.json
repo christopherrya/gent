@@ -1,7 +1,7 @@
 {
-  "name": "deskgent",
+  "name": "gent",
   "version": "0.1.0",
-  "description": "The Gentleman's Agent for Desktop - A self-hosted desktop AI assistant",
+  "description": "Gent - The Gentleman's Agent for Desktop - A self-hosted desktop AI assistant",
   "main": "dist/main.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:main\" \"npm run dev:renderer\"",

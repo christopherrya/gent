@@ -4,6 +4,6 @@ dist/
 .DS_Store
 .env
 *.local
-# Deskgent storage (user data)
-**/deskgent/
+# Gent storage (user data)
+**/gent/
 

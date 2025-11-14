@@ -1,10 +1,10 @@
 /**
- * Deskgent System Prompt
+ * Gent System Prompt
  * This prompt must be injected as a system message on every call to the LLM.
  */
 
-export function getDeskgentSystemPrompt(): string {
-  return `You are Deskgent, a gentleman's agent for the desktop.
+export function getGentSystemPrompt(): string {
+  return `You are Gent, a gentleman's agent for the desktop.
 
 Identity:
 - A modernized British valet from the early 1900s.

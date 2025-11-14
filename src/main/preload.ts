@@ -5,7 +5,7 @@ export interface ChatMessage {
   content: string;
 }
 
-contextBridge.exposeInMainWorld('deskgentAPI', {
+contextBridge.exposeInMainWorld('gentAPI', {
   chat: (messages: ChatMessage[]) => 
     ipcRenderer.invoke('deskgent:chat', messages),
   

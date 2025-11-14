@@ -16,7 +16,7 @@ interface Thread {
 
 declare global {
   interface Window {
-    deskgentAPI: {
+    gentAPI: {
       chat: (messages: ChatMessage[]) => Promise<{ content: string }>;
       threads: {
         list: () => Promise<Thread[]>;
@@ -59,6 +59,8 @@ function App() {
   const [ollamaConnected, setOllamaConnected] = useState<boolean | null>(null);
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [currentModel, setCurrentModel] = useState<string>('llama3.2');
+  const [chatSearch, setChatSearch] = useState('');
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -76,19 +78,33 @@ function App() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [currentThread?.messages, isThinking]);
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.model-selector-top')) {
+        setShowModelDropdown(false);
+      }
+    };
+
+    if (showModelDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showModelDropdown]);
+
   const checkOllama = async () => {
-    const result = await window.deskgentAPI.ollama.check();
+      const result = await window.gentAPI.ollama.check();
     setOllamaConnected(result.connected);
     if (result.connected) {
-      const models = await window.deskgentAPI.ollama.listModels();
+      const models = await window.gentAPI.ollama.listModels();
       setAvailableModels(models);
-      const defaultModel = await window.deskgentAPI.ollama.getModel();
+      const defaultModel = await window.gentAPI.ollama.getModel();
       setCurrentModel(defaultModel);
     }
   };
 
   const loadThreads = async () => {
-    const threadList = await window.deskgentAPI.threads.list();
+    const threadList = await window.gentAPI.threads.list();
     setThreads(threadList);
     if (threadList.length > 0 && !currentThreadId) {
       setCurrentThreadId(threadList[0].id);
@@ -96,21 +112,29 @@ function App() {
   };
 
   const loadThread = async (threadId: string) => {
-    const thread = await window.deskgentAPI.threads.get(threadId);
+    const thread = await window.gentAPI.threads.get(threadId);
     setCurrentThread(thread);
   };
 
   const createNewThread = async () => {
-    const newThread = await window.deskgentAPI.threads.create();
+    const newThread = await window.gentAPI.threads.create();
     await loadThreads();
     setCurrentThreadId(newThread.id);
   };
 
   const sendMessage = async () => {
-    if (!inputMessage.trim() || !currentThreadId || isThinking) return;
+    if (!inputMessage.trim() || isThinking) return;
     if (ollamaConnected === false) {
       alert('Ollama is not running. Please start Ollama and ensure a model is available.');
       return;
+    }
+
+    let threadId = currentThreadId;
+    if (!threadId) {
+      const newThread = await window.gentAPI.threads.create();
+      threadId = newThread.id;
+      setCurrentThreadId(threadId);
+      await loadThreads();
     }
 
     const message = inputMessage.trim();
@@ -119,10 +143,10 @@ function App() {
 
     try {
       // Add user message to thread
-      await window.deskgentAPI.threads.addMessage(currentThreadId, 'user', message);
+      await window.gentAPI.threads.addMessage(threadId, 'user', message);
       
       // Get updated thread with user message
-      const updatedThread = await window.deskgentAPI.threads.get(currentThreadId);
+      const updatedThread = await window.gentAPI.threads.get(threadId);
       if (!updatedThread) return;
 
       // Prepare messages for LLM (excluding system messages from storage)
@@ -131,19 +155,21 @@ function App() {
         .map(m => ({ role: m.role, content: m.content }));
 
       // Call LLM via deskgent:chat
-      const result = await window.deskgentAPI.chat(messagesForLLM);
+      const result = await window.gentAPI.chat(messagesForLLM);
       
       // Add assistant response to thread
-      await window.deskgentAPI.threads.addMessage(currentThreadId, 'assistant', result.content);
+      await window.gentAPI.threads.addMessage(threadId, 'assistant', result.content);
       
       // Reload thread and threads list
-      await loadThread(currentThreadId);
+      await loadThread(threadId);
       await loadThreads();
     } catch (error) {
       console.error('Error:', error);
       const errorMessage = 'I encountered difficulty reaching the local model. Kindly confirm that Ollama is running.';
-      await window.deskgentAPI.threads.addMessage(currentThreadId, 'assistant', errorMessage);
-      await loadThread(currentThreadId);
+      if (threadId) {
+        await window.gentAPI.threads.addMessage(threadId, 'assistant', errorMessage);
+        await loadThread(threadId);
+      }
     } finally {
       setIsThinking(false);
     }
@@ -156,20 +182,33 @@ function App() {
     }
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInputMessage(e.target.value);
+    // Auto-resize textarea
+    const textarea = e.target;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+  };
+
   // Setup screen if Ollama not connected
   if (ollamaConnected === false) {
     return (
       <div className="app-root">
         <div className="setup-screen">
           <header className="top-bar">
-            <div className="title">Deskgent</div>
-            <div className="subtitle">A gentleman's agent for your desktop</div>
+            <div className="logo-container">
+              <img src="./logo.svg" alt="Gent" className="logo" />
+              <div>
+                <div className="title">Gent</div>
+                <div className="subtitle">A gentleman's agent for your desktop</div>
+              </div>
+            </div>
           </header>
           <main className="setup-content">
             <div className="setup-card">
               <h2>Ollama Setup Required</h2>
               <p>
-                Deskgent uses Ollama for local LLM inference. Please ensure Ollama is installed and running.
+                Gent uses Ollama for local LLM inference. Please ensure Ollama is installed and running.
               </p>
               <ol className="setup-steps">
                 <li>Install Ollama from <a href="https://ollama.ai" target="_blank" rel="noopener noreferrer">ollama.ai</a></li>
@@ -187,102 +226,174 @@ function App() {
     );
   }
 
+  const filteredThreads = threads.filter(thread =>
+    thread.title.toLowerCase().includes(chatSearch.toLowerCase())
+  );
+
   return (
     <div className="app-root">
       <header className="top-bar">
-        <div className="title">Deskgent</div>
-        <div className="subtitle">A gentleman's agent for your desktop</div>
+        <div className="top-bar-left"></div>
+        <div className="top-bar-center">
+          <div className="model-selector-top" onClick={() => setShowModelDropdown(!showModelDropdown)}>
+            <span>{currentModel || 'Default Model'}</span>
+            <span className="dropdown-arrow">▼</span>
+            {showModelDropdown && availableModels.length > 0 && (
+              <div className="model-dropdown">
+                {availableModels.map((model: string) => (
+                  <div
+                    key={model}
+                    className={`model-option ${model === currentModel ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.gentAPI.ollama.setModel(model);
+                      setCurrentModel(model);
+                      setShowModelDropdown(false);
+                    }}
+                  >
+                    {model}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="top-bar-right">
+          <button className="icon-button">⚙️</button>
+          <button className="icon-button">⬇</button>
+        </div>
       </header>
       <main className="content">
         <aside className="sidebar">
-          <div className="sidebar-header">
-            <button onClick={createNewThread} className="new-thread-btn">
-              + New Thread
+          <div className="sidebar-section">
+            <button onClick={createNewThread} className="new-chat-btn">
+              <span className="icon">✏️</span>
+              New Chat
             </button>
           </div>
-          <div className="threads-list">
-            {threads.map((thread) => (
-              <div
-                key={thread.id}
-                className={`thread-item ${thread.id === currentThreadId ? 'active' : ''}`}
-                onClick={() => setCurrentThreadId(thread.id)}
-              >
-                <div className="thread-title">{thread.title}</div>
-                <div className="thread-meta">
-                  {new Date(thread.updatedAt).toLocaleDateString()}
-                </div>
-              </div>
-            ))}
-          </div>
-          {availableModels.length > 0 && (
-            <div className="model-selector">
-              <div className="model-selector-label">Model</div>
-              <select
-                value={currentModel}
-                onChange={(e) => {
-                  window.deskgentAPI.ollama.setModel(e.target.value);
-                  setCurrentModel(e.target.value);
-                }}
-                className="model-select"
-              >
-                {availableModels.map((model: string) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
+          
+          <div className="sidebar-section">
+            <div className="section-header">
+              <span className="section-title">Chats</span>
+              <button className="icon-button-small">⋯</button>
             </div>
-          )}
+            <input
+              type="text"
+              className="chat-search"
+              placeholder="What can you tell me about..."
+              value={chatSearch}
+              onChange={(e) => setChatSearch(e.target.value)}
+            />
+            <div className="threads-list">
+              {filteredThreads.map((thread) => (
+                <div
+                  key={thread.id}
+                  className={`thread-item ${thread.id === currentThreadId ? 'active' : ''}`}
+                  onClick={() => setCurrentThreadId(thread.id)}
+                >
+                  <div className="thread-title">{thread.title}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            <div className="indexed-info">
+              <span>Indexed 24 minutes ago</span>
+            </div>
+            <button className="manage-sources-btn">Manage Sources</button>
+          </div>
+
+          <div className="sidebar-nav">
+            <button className="nav-item">
+              <span className="nav-icon">⊞</span>
+              <span>My Models</span>
+            </button>
+            <button className="nav-item">
+              <span className="nav-icon">🌐</span>
+              <span>Discover Models</span>
+            </button>
+            <button className="nav-item">
+              <span className="nav-icon">?</span>
+              <span>Help</span>
+            </button>
+            <button className="nav-item">
+              <span className="nav-icon">⚙️</span>
+              <span>Settings</span>
+            </button>
+          </div>
+
+          <div className="sidebar-footer">
+            <span className="app-version">Gent: 1.0.0</span>
+            <span className="app-logo">⚡</span>
+          </div>
         </aside>
         <section className="chat-pane">
-          {currentThread ? (
-            <>
-              <div className="messages">
-                {currentThread.messages
-                  .filter(m => m.role !== 'system')
-                  .map((msg: ChatMessage, idx: number) => (
-                    <div
-                      key={idx}
-                      className={`message-row ${msg.role === 'user' ? 'user' : 'assistant'}`}
-                    >
-                      <div className="bubble">
-                        {msg.content}
-                      </div>
-                    </div>
-                  ))}
-                {isThinking && (
-                  <div className="message-row assistant">
-                    <div className="bubble muted">
-                      "One moment while I gather my thoughts…"
+          {currentThread && currentThread.messages.filter(m => m.role !== 'system').length > 0 ? (
+            <div className="messages">
+              {currentThread.messages
+                .filter(m => m.role !== 'system')
+                .map((msg: ChatMessage, idx: number) => (
+                  <div
+                    key={idx}
+                    className={`message-row ${msg.role === 'user' ? 'user' : 'assistant'}`}
+                  >
+                    <div className="bubble">
+                      {msg.content}
                     </div>
                   </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-              <div className="input-bar">
-                <textarea
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Pray, how may I be of service?"
-                  rows={3}
-                  disabled={isThinking}
-                />
-                <button
-                  onClick={sendMessage}
-                  disabled={isThinking || !inputMessage.trim()}
-                  className="send-button"
-                >
-                  Summon Reply
-                </button>
-              </div>
-            </>
+                ))}
+              {isThinking && (
+                <div className="message-row assistant">
+                  <div className="bubble muted">
+                    One moment while I gather my thoughts…
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
           ) : (
             <div className="empty-state">
-              <h2>No thread selected</h2>
-              <p>Create a new thread to begin</p>
+              <div className="greeting">
+                <h1 className="greeting-title">Hi</h1>
+                <p className="greeting-subtitle">How can I help?</p>
+              </div>
+              <div className="background-icons">
+                <div className="bg-icon">📁</div>
+                <div className="bg-icon">📄</div>
+                <div className="bg-icon">📄</div>
+                <div className="bg-icon">📄</div>
+                <div className="bg-icon">📄</div>
+              </div>
             </div>
           )}
+          <div className="input-bar">
+            <div className="input-container">
+              <span className="input-prefix">@ Add File/Folder</span>
+              <textarea
+                value={inputMessage}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                placeholder="Search Gent any files or info..."
+                rows={1}
+                disabled={isThinking}
+                className="chat-input"
+              />
+            </div>
+            <div className="input-actions">
+              <div className="source-dropdown">
+                <span className="source-label">Source</span>
+                <span className="dropdown-arrow">▼</span>
+              </div>
+              <button
+                onClick={sendMessage}
+                disabled={isThinking || !inputMessage.trim()}
+                className="send-button"
+              >
+                ✈️
+              </button>
+            </div>
+          </div>
         </section>
       </main>
     </div>

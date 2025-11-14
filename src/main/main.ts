@@ -10,10 +10,13 @@ const ollamaService = new OllamaService();
 const systemInfo = new SystemInfoService();
 
 function createWindow(): void {
+  const iconPath = path.join(__dirname, '../renderer/logo.svg');
+  
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 720,
-    title: 'Deskgent',
+    title: 'Gent',
+    icon: iconPath, // Window icon (will fallback to default if SVG not supported)
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,

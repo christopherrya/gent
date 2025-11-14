@@ -1,6 +1,6 @@
 "use strict";
 const electron = require("electron");
-electron.contextBridge.exposeInMainWorld("deskgentAPI", {
+electron.contextBridge.exposeInMainWorld("gentAPI", {
   chat: (messages) => electron.ipcRenderer.invoke("deskgent:chat", messages),
   threads: {
     list: () => electron.ipcRenderer.invoke("deskgent:threads:list"),

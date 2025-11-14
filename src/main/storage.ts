@@ -24,12 +24,12 @@ export class Storage {
 
   constructor() {
     const userDataPath = app.getPath('userData');
-    const deskgentDir = path.join(userDataPath, 'deskgent');
-    this.storagePath = path.join(deskgentDir, 'conversations.json');
+    const gentDir = path.join(userDataPath, 'gent');
+    this.storagePath = path.join(gentDir, 'conversations.json');
 
     // Ensure directory exists
-    if (!fs.existsSync(deskgentDir)) {
-      fs.mkdirSync(deskgentDir, { recursive: true });
+    if (!fs.existsSync(gentDir)) {
+      fs.mkdirSync(gentDir, { recursive: true });
     }
   }
 

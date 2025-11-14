@@ -1,0 +1,46 @@
+<svg width="120" height="160" viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+  <!-- Gentleman silhouette - exact match to reference image -->
+  
+  <!-- Head (featureless black shape) -->
+  <ellipse cx="60" cy="28" rx="20" ry="24" fill="#000"/>
+  
+  <!-- Hair - short, swept back/parted on one side -->
+  <path d="M 40 22 Q 42 18 48 20 Q 52 18 58 20 Q 62 18 68 20 Q 72 18 80 22" 
+        fill="#000" stroke="none"/>
+  <path d="M 40 22 Q 45 15 50 18 Q 55 15 60 18 Q 65 15 70 18 Q 75 15 80 22" 
+        fill="#000" stroke="none"/>
+  
+  <!-- Tuxedo jacket - broad shoulders, formal lapels -->
+  <path d="M 30 52 Q 25 55 25 75 L 25 150 Q 25 155 30 155 L 90 155 Q 95 155 95 150 L 95 75 Q 95 55 90 52 Z" 
+        fill="#000"/>
+  
+  <!-- Lapels - distinct V-shape -->
+  <path d="M 48 52 Q 42 58 38 65 L 38 80" 
+        stroke="#000" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M 72 52 Q 78 58 82 65 L 82 80" 
+        stroke="#000" stroke-width="3" fill="none" stroke-linecap="round"/>
+  
+  <!-- White shirt front - prominent V-neck opening -->
+  <path d="M 48 52 L 60 68 L 72 52 L 72 150 L 48 150 Z" 
+        fill="#fff"/>
+  
+  <!-- V-neck detail - more pronounced -->
+  <path d="M 48 52 Q 54 58 60 68 Q 66 58 72 52" 
+        stroke="#fff" stroke-width="2" fill="none"/>
+  
+  <!-- Bow tie - central, prominent -->
+  <ellipse cx="60" cy="58" rx="10" ry="5" fill="#000"/>
+  <rect x="58" y="56" width="4" height="4" fill="#000" rx="1"/>
+  <path d="M 50 58 Q 55 60 60 58 Q 65 60 70 58" 
+        stroke="#000" stroke-width="2" fill="none"/>
+  
+  <!-- Shirt buttons - two circular buttons vertically centered -->
+  <circle cx="60" cy="80" r="2.5" fill="#000"/>
+  <circle cx="60" cy="95" r="2.5" fill="#000"/>
+  
+  <!-- Additional jacket detail - subtle shoulder line -->
+  <path d="M 30 52 Q 35 50 40 52" 
+        stroke="#000" stroke-width="1.5" fill="none"/>
+  <path d="M 80 52 Q 85 50 90 52" 
+        stroke="#000" stroke-width="1.5" fill="none"/>
+</svg>

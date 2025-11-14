@@ -1,4 +1,4 @@
-import { getDeskgentSystemPrompt } from './system-prompt';
+import { getGentSystemPrompt } from './system-prompt';
 
 // Electron's Node.js environment may not have fetch, use node-fetch
 import fetch from 'node-fetch';
@@ -39,7 +39,7 @@ export class OllamaService {
   }
 
   async chat(messages: ChatMessage[], model?: string): Promise<string> {
-    const systemPrompt = getDeskgentSystemPrompt();
+    const systemPrompt = getGentSystemPrompt();
     const modelName = model || this.defaultModel;
 
     const payload = {
